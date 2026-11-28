@@ -8,8 +8,9 @@ import {
   renderTemplate,
   whatsappLink,
 } from "../shared/format.ts";
-import { Data, newId } from "./db.ts";
-import { Gateway } from "./gateway.ts";
+import type { Data } from "./db.ts";
+import type { Gateway } from "./gateway.ts";
+import { newId } from "../shared/ids.ts";
 
 // ---------------------------------------------------------------------------
 // Geração das mensalidades
@@ -213,4 +214,38 @@ export function describeSummary(s: JobSummary): string {
   if (s.linkErrors) parts.push(`${s.linkErrors} erro(s) ao criar link`);
   if (s.syncErrors) parts.push(`${s.syncErrors} erro(s) ao consultar pagamentos`);
   return parts.join(", ");
+}
+
+// ---------------------------------------------------------------------------
+// Histórico de envios
+// ---------------------------------------------------------------------------
+
+const LOG_LIMIT = 300;
+
+/** Registra que a etapa da régua foi tratada (enviada, pulada ou falhou) e grava no histórico. */
+export function recordReminder(
+  data: Data,
+  chargeId: string,
+  stageKey: string,
+  via: "robo" | "manual" | "pulado",
+  error?: string,
+): boolean {
+  const charge = data.charges.find((c) => c.id === chargeId);
+  const stage = data.settings.stages.find((s) => s.key === stageKey);
+  if (!charge || !stage) return false;
+  charge.reminders[stageKey] = { at: new Date().toISOString(), via, ...(error ? { error } : {}) };
+  if (via !== "pulado") {
+    const client = data.clients.find((c) => c.id === charge.clientId);
+    data.sendLog.unshift({
+      at: new Date().toISOString(),
+      chargeId,
+      clientName: client?.name ?? "?",
+      stageLabel: stage.label,
+      via,
+      ok: !error,
+      ...(error ? { error } : {}),
+    });
+    data.sendLog.length = Math.min(data.sendLog.length, LOG_LIMIT);
+  }
+  return true;
 }

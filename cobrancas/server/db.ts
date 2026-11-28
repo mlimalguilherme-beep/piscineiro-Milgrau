@@ -1,6 +1,5 @@
 import fs from "fs";
 import path from "path";
-import { randomBytes } from "crypto";
 import { Charge, Client, DEFAULT_SETTINGS, SendLogEntry, Settings } from "../shared/types.ts";
 
 export interface Data {
@@ -50,6 +49,4 @@ export class Store {
   }
 }
 
-export function newId(prefix: string): string {
-  return `${prefix}_${Date.now().toString(36)}${randomBytes(4).toString("hex")}`;
-}
+export { newId } from "../shared/ids.ts";

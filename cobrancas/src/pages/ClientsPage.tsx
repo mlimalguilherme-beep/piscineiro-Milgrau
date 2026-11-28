@@ -3,6 +3,7 @@ import { Pencil, Plus } from "lucide-react";
 import { Client } from "../../shared/types.ts";
 import { formatBRL, formatPhone, parseBRL, todayISO } from "../../shared/format.ts";
 import { api } from "../api.ts";
+import { confirmAction } from "../platform.ts";
 import { Badge, Modal, Notice, SectionTitle, useApi } from "../components/ui.tsx";
 
 export default function ClientsPage() {
@@ -111,7 +112,7 @@ function ClientForm({ client, onClose, onSaved }: { client: Client | null; onClo
   }
 
   async function remove() {
-    if (!client || !confirm(`Excluir ${client.name}?`)) return;
+    if (!client || !confirmAction(`Excluir ${client.name}?`)) return;
     try {
       await api("DELETE", `/clients/${client.id}`);
       onSaved();

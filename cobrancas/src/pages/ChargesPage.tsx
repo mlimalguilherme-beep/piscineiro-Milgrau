@@ -3,6 +3,7 @@ import { Ban, Check, Copy, ExternalLink, MessageCircle, Plus, RefreshCw } from "
 import { Charge, Client } from "../../shared/types.ts";
 import { formatBRL, formatDateBR, parseBRL, todayISO } from "../../shared/format.ts";
 import { api } from "../api.ts";
+import { confirmAction, copyText, IS_DEMO, openWhatsApp } from "../platform.ts";
 import { Badge, Modal, Notice, SectionTitle, useApi } from "../components/ui.tsx";
 
 type Filter = "pending" | "late" | "paid" | "all";
@@ -42,12 +43,12 @@ export default function ChargesPage() {
 
   async function sendWhatsApp(charge: Charge) {
     // Abre a janela antes do await para o navegador não bloquear o pop-up.
-    const win = window.open("", "_blank");
+    const win = IS_DEMO ? null : window.open("", "_blank");
     try {
       const { whatsappUrl, stageKey } = await api<{ whatsappUrl: string; stageKey: string }>("GET", `/charges/${charge.id}/message`);
-      if (win) win.location.href = whatsappUrl;
-      else window.location.href = whatsappUrl;
+      openWhatsApp(whatsappUrl, win);
       await api("POST", `/charges/${charge.id}/reminders/${stageKey}`, {});
+      charges.reload();
     } catch (e) {
       win?.close();
       setError((e as Error).message);
@@ -134,7 +135,7 @@ export default function ChargesPage() {
                     <>
                       <button
                         className="btn-ghost"
-                        onClick={() => navigator.clipboard.writeText(c.paymentUrl!).catch(() => prompt("Copie o link:", c.paymentUrl))}
+                        onClick={() => copyText(c.paymentUrl!)}
                       >
                         <Copy size={14} /> Copiar link
                       </button>
@@ -150,14 +151,14 @@ export default function ChargesPage() {
                   <button
                     className="btn-ghost"
                     disabled={busy === c.id}
-                    onClick={() => confirm("Marcar como paga (recebido por fora)?") && act(c.id, () => api("POST", `/charges/${c.id}/paid`))}
+                    onClick={() => confirmAction("Marcar como paga (recebido por fora)?") && act(c.id, () => api("POST", `/charges/${c.id}/paid`))}
                   >
                     <Check size={14} /> Marcar paga
                   </button>
                   <button
                     className="btn-danger"
                     disabled={busy === c.id}
-                    onClick={() => confirm("Cancelar esta cobrança? O link de pagamento deixa de funcionar.") && act(c.id, () => api("POST", `/charges/${c.id}/cancel`))}
+                    onClick={() => confirmAction("Cancelar esta cobrança? O link de pagamento deixa de funcionar.") && act(c.id, () => api("POST", `/charges/${c.id}/cancel`))}
                   >
                     <Ban size={14} /> Cancelar
                   </button>

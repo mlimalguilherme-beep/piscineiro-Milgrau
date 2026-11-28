@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "tsx watch server/index.ts",
     "build": "vite build",
+    "build:demo": "vite build --config vite.demo.config.ts --mode demo && python3 build-demo.py",
     "start": "tsx server/index.ts --production",
     "test": "node --import tsx --test server/*.test.ts",
     "lint": "tsc --noEmit"

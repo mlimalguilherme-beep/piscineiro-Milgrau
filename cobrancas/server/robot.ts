@@ -1,11 +1,11 @@
 import { RobotSettings, StatusInfo } from "../shared/types.ts";
 import { todayISO } from "../shared/format.ts";
-import { Data, Store } from "./db.ts";
+import { Store } from "./db.ts";
 import { Gateway } from "./gateway.ts";
 import { WhatsAppSession } from "./whatsapp.ts";
-import { computeQueue, markPaid } from "./billing.ts";
+import { computeQueue, markPaid, recordReminder } from "./billing.ts";
 
-const LOG_LIMIT = 300;
+export { recordReminder };
 
 /** Hora (0-23) e dia da semana (0 = domingo) no fuso de Brasília. */
 export function brasiliaClock(now: Date = new Date()): { hour: number; weekday: number } {
@@ -28,33 +28,6 @@ export function inSendingWindow(robot: RobotSettings, now: Date = new Date()): b
   return hour >= robot.startHour && hour < robot.endHour;
 }
 
-/** Registra que a etapa da régua foi tratada (enviada, pulada ou falhou) e grava no histórico. */
-export function recordReminder(
-  data: Data,
-  chargeId: string,
-  stageKey: string,
-  via: "robo" | "manual" | "pulado",
-  error?: string,
-): boolean {
-  const charge = data.charges.find((c) => c.id === chargeId);
-  const stage = data.settings.stages.find((s) => s.key === stageKey);
-  if (!charge || !stage) return false;
-  charge.reminders[stageKey] = { at: new Date().toISOString(), via, ...(error ? { error } : {}) };
-  if (via !== "pulado") {
-    const client = data.clients.find((c) => c.id === charge.clientId);
-    data.sendLog.unshift({
-      at: new Date().toISOString(),
-      chargeId,
-      clientName: client?.name ?? "?",
-      stageLabel: stage.label,
-      via,
-      ok: !error,
-      ...(error ? { error } : {}),
-    });
-    data.sendLog.length = Math.min(data.sendLog.length, LOG_LIMIT);
-  }
-  return true;
-}
 
 /**
  * Robô de cobrança: de tempos em tempos olha a fila do dia e envia UMA

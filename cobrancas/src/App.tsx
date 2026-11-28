@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { CalendarClock, LogOut, Receipt, Settings as SettingsIcon, Users, Waves } from "lucide-react";
 import { api, getToken, setToken, setUnauthorizedHandler } from "./api.ts";
+import { IS_DEMO } from "./platform.ts";
+import { DemoBanner, Toasts } from "./components/Toasts.tsx";
 import TodayPage from "./pages/TodayPage.tsx";
 import ChargesPage from "./pages/ChargesPage.tsx";
 import ClientsPage from "./pages/ClientsPage.tsx";
@@ -21,10 +23,12 @@ export default function App() {
 
   useEffect(() => setUnauthorizedHandler(() => setLogged(false)), []);
 
-  if (!logged) return <Login onDone={() => setLogged(true)} />;
+  if (!logged && !IS_DEMO) return <Login onDone={() => setLogged(true)} />;
 
   return (
     <div className="mx-auto min-h-screen max-w-5xl pb-24 sm:pb-8">
+      <Toasts />
+      {IS_DEMO && <DemoBanner />}
       <header className="flex items-center justify-between px-4 pt-5 pb-3">
         <div className="flex items-center gap-2">
           <div className="rounded-lg bg-sky-700 p-1.5 text-white">
@@ -36,7 +40,7 @@ export default function App() {
           </div>
         </div>
         <button
-          className="btn-ghost"
+          className={`btn-ghost ${IS_DEMO ? "hidden" : ""}`}
           onClick={() => {
             setToken(null);
             setLogged(false);
@@ -46,7 +50,7 @@ export default function App() {
         </button>
       </header>
 
-      <nav className="fixed inset-x-0 bottom-0 z-10 flex border-t border-slate-200 bg-white sm:static sm:mx-4 sm:mb-4 sm:gap-1 sm:rounded-xl sm:border-0 sm:p-1 sm:ring-1 sm:ring-slate-200">
+      <nav style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }} className="fixed inset-x-0 bottom-0 z-10 flex border-t border-slate-200 bg-white sm:static sm:mx-4 sm:mb-4 sm:gap-1 sm:rounded-xl sm:border-0 sm:p-1 sm:ring-1 sm:ring-slate-200">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button
             key={id}

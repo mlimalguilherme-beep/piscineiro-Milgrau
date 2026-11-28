@@ -3,6 +3,7 @@ import { Bot, CheckCircle2, MessageCircle, Play, RefreshCw, SkipForward, Smartph
 import { QueueItem, SendLogEntry, Settings, StatusInfo } from "../../shared/types.ts";
 import { formatBRL, formatDateBR, formatPhone } from "../../shared/format.ts";
 import { api } from "../api.ts";
+import { confirmAction, IS_DEMO, openWhatsApp } from "../platform.ts";
 import { Badge, Notice, SectionTitle, useApi } from "../components/ui.tsx";
 
 export default function TodayPage() {
@@ -48,7 +49,7 @@ export default function TodayPage() {
   }
 
   function sendManually(item: QueueItem) {
-    window.open(item.whatsappUrl, "_blank", "noopener");
+    openWhatsApp(item.whatsappUrl);
     void run("", () => api("POST", `/charges/${item.chargeId}/reminders/${item.stageKey}`, {}));
   }
 
@@ -58,7 +59,7 @@ export default function TodayPage() {
   return (
     <div>
       {error && <div className="mb-3"><Notice kind="error">{error}</Notice></div>}
-      {status.gatewayMode === "simulado" && (
+      {status.gatewayMode === "simulado" && !IS_DEMO && (
         <div className="mb-3">
           <Notice kind="warn">
             <b>Modo simulado:</b> os links de pagamento são de teste. Para cobrar de verdade, coloque a chave do Asaas no
@@ -108,7 +109,7 @@ export default function TodayPage() {
               <button
                 className="btn-danger"
                 disabled={!!busy}
-                onClick={() => confirm("Desconectar o WhatsApp do robô?") && run("wa", () => api("POST", "/whatsapp/logout"))}
+                onClick={() => confirmAction("Desconectar o WhatsApp do robô?") && run("wa", () => api("POST", "/whatsapp/logout"))}
               >
                 Desconectar
               </button>
@@ -128,6 +129,11 @@ export default function TodayPage() {
               <p className="text-xs text-slate-600">
                 No celular: WhatsApp → <b>Aparelhos conectados</b> → <b>Conectar um aparelho</b> e aponte para o código.
               </p>
+              {IS_DEMO && (
+                <p className="text-xs font-semibold text-amber-700">
+                  Na demonstração este código é de mentira: não leia com o celular. Ele conecta sozinho em alguns segundos.
+                </p>
+              )}
             </div>
           )}
         </div>
